@@ -250,10 +250,10 @@ def main():
                     decoded_body = body.decode("utf-8", errors="replace").strip()
                     if decoded_body:
                         print(f"{GRAY}--- Response Body ---{RESET}", file=sys.stderr)
-                        print(sanitize_output(decoded_body), file=sys.stderr)
+                        print(sanitize_output(decoded_body))  # -> Goes to stdout
                 elif str(body).strip():
                     print(f"{GRAY}--- Response Body ---{RESET}", file=sys.stderr)
-                    print(sanitize_output(body), file=sys.stderr)
+                    print(sanitize_output(body))  # -> Goes to stdout
 
             sys.exit(0 if 300 <= status < 400 else 1)
 
