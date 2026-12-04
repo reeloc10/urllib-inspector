@@ -54,7 +54,8 @@ def inspect_url(
     raw_json=None,
     raw_data=None,
     custom_headers=None,
-    method=None
+    method=None,
+    output_stream=None
 ):
     """Core inspection function for library/bot usage.
     Supports GET, POST, PATCH, PUT, DELETE with custom headers and raw binary/text payloads.
@@ -150,17 +151,20 @@ def inspect_url(
                 content_length = response.headers.get("Content-Length")
                 total_size = int(content_length) if content_length and content_length.isdigit() else None
 
-                chunks = []
                 while True:
                     chunk = response.read(chunk_size)
                     if not chunk:
                         break
-                    chunks.append(chunk)
                     downloaded += len(chunk)
+
+                    if output_stream:
+                        output_stream.write(chunk)
+                        output_stream.flush()
+
                     if stream_callback:
                         stream_callback(downloaded, total_size)
 
-                result["body"] = b"".join(chunks)
+                result["body"] = None
                 result["is_binary"] = True
 
     except urllib.error.HTTPError as e:
@@ -207,7 +211,8 @@ def main():
             data_items=args.data,
             raw_json=args.raw_json,
             custom_headers=args.header,
-            method=args.method
+            method=args.method,
+            output_stream=sys.stdout.buffer
         )
 
         if res["error"]:
@@ -250,25 +255,22 @@ def main():
                     decoded_body = body.decode("utf-8", errors="replace").strip()
                     if decoded_body:
                         print(f"{GRAY}--- Response Body ---{RESET}", file=sys.stderr)
-                        print(sanitize_output(decoded_body))  # -> Goes to stdout
+                        print(sanitize_output(decoded_body))
                 elif str(body).strip():
                     print(f"{GRAY}--- Response Body ---{RESET}", file=sys.stderr)
-                    print(sanitize_output(body))  # -> Goes to stdout
+                    print(sanitize_output(body))
 
             sys.exit(0 if 300 <= status < 400 else 1)
 
         if not body or (isinstance(body, bytes) and len(body) == 0):
             if not args.silent:
                 print(f"{GRAY}No response body content{RESET}", file=sys.stderr)
+        elif res["is_binary"]:
+            if not args.silent:
+                content_type = res["headers"].get("content-type", "application/octet-stream")
+                print(f"{GRAY}--- Binary Payload Streamed Successfully ---{RESET}", file=sys.stderr)
         else:
-            if res["is_binary"]:
-                if not args.silent:
-                    content_type = res["headers"].get("content-type", "application/octet-stream")
-                    print(f"{GRAY}--- Binary Payload ({content_type}, {len(body)} bytes) ---{RESET}", file=sys.stderr)
-                sys.stdout.buffer.write(body)
-                sys.stdout.flush()
-            else:
-                print(body)
+            print(body)
 
     except KeyboardInterrupt:
         print(f"\n{RED}[!] Operation cancelled by user.{RESET}", file=sys.stderr)
