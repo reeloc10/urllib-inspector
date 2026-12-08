@@ -1,23 +1,24 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 reeloc10
+"""Manual verification script for Twitch OAuth endpoints via urllib_inspector."""
 
 import os
 import sys
-
-# Dynamically add the target folder to Python's import search path
-# Example: pointing to a folder named 'common_tools' one level up or absolute path
-target_file_abs = os.path.realpath(sys.argv[0])
-target_dir = os.path.dirname(target_file_abs)
-
-dependency_dir = os.path.abspath(f"{target_dir}/..")
-if dependency_dir not in sys.path:
-    sys.path.insert(0, dependency_dir)
 
 import urllib_inspector
 
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 DEVICE_URL = "https://id.twitch.tv/oauth2/device"
 VALIDATE_URL = "https://id.twitch.tv/oauth2/validate"
+
+
+def _ensure_repo_root_on_path() -> None:
+    """Add the parent repository directory to sys.path for direct execution."""
+    target_file_abs = os.path.realpath(sys.argv[0])
+    target_dir = os.path.dirname(target_file_abs)
+    dependency_dir = os.path.abspath(f"{target_dir}/..")
+    if dependency_dir not in sys.path:
+        sys.path.insert(0, dependency_dir)
 
 
 def test_twitch_device_init(client_id: str) -> None:
@@ -79,6 +80,8 @@ def test_twitch_token_validation(access_token: str) -> None:
 
 
 if __name__ == "__main__":
+    _ensure_repo_root_on_path()
+
     # Example structure using placeholder strings until secret handling is configured
     dummy_id = "placeholder_client_id"
     dummy_secret = "placeholder_client_secret"

@@ -1,6 +1,7 @@
-# File: tests/github_public_API_repos.py
+# File: tests/github_public_api_repos.py
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 reeloc10
+"""Inspect public GitHub repositories for a user via urllib_inspector."""
 
 import json
 import sys
@@ -24,13 +25,18 @@ def get_github_repos(username: str) -> list[dict]:
         raise RuntimeError(f"Network error: {res['error']}")
 
     if not res["success"]:
-        body = res["body"].decode("utf-8", errors="replace") if isinstance(res["body"], bytes) else str(res["body"])
+        raw_body = res["body"]
+        if isinstance(raw_body, bytes):
+            body = raw_body.decode("utf-8", errors="replace")
+        else:
+            body = str(raw_body)
         raise RuntimeError(f"HTTP {res['status_code']} ({res['reason']}): {body}")
 
     return json.loads(res["body"])
 
 
 def main() -> None:
+    """Parse CLI username and print public repository summary lines."""
     username = sys.argv[1] if len(sys.argv) > 1 else "reeloc10"
 
     try:
