@@ -191,6 +191,7 @@ def main():
     parser.add_argument("--json", dest="raw_json", help="Raw JSON payload string")
     parser.add_argument("-H", "--header", action="append", help="Custom header 'Key: Value' (repeatable)")
     parser.add_argument("-X", "--method", help="Specify HTTP method (e.g., GET, POST, PATCH, PUT, DELETE)")
+    parser.add_argument("-k", "--key", help="Print this top-level key from a JSON response")
 
     args = parser.parse_args()
 
@@ -240,6 +241,23 @@ def main():
             print(file=sys.stderr)
 
         body = res["body"]
+
+        if args.key:
+            try:
+                data = json_lib.loads(body)
+                value = data[args.key]
+            except (TypeError, json_lib.JSONDecodeError, KeyError) as e:
+                print(f"{RED}[!] Could not extract key '{args.key}': {e}{RESET}", file=sys.stderr)
+                sys.exit(1)
+
+            if isinstance(value, list):
+                for item in value:
+                    print(item if isinstance(item, str) else json_lib.dumps(item))
+            elif isinstance(value, str):
+                print(value)
+            else:
+                print(json_lib.dumps(value))
+            sys.exit(0)
 
         if is_redirect_or_error:
             if args.silent:
