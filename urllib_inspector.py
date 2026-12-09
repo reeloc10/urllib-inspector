@@ -192,6 +192,7 @@ def main():
     parser.add_argument("-H", "--header", action="append", help="Custom header 'Key: Value' (repeatable)")
     parser.add_argument("-X", "--method", help="Specify HTTP method (e.g., GET, POST, PATCH, PUT, DELETE)")
     parser.add_argument("-k", "--key", help="Print this top-level key from a JSON response")
+    parser.add_argument("-p", "--key-prefix", help="Prefix each printed line when using --key")
 
     args = parser.parse_args()
 
@@ -250,13 +251,15 @@ def main():
                 print(f"{RED}[!] Could not extract key '{args.key}': {e}{RESET}", file=sys.stderr)
                 sys.exit(1)
 
+            prefix = args.key_prefix or ""
             if isinstance(value, list):
                 for item in value:
-                    print(item if isinstance(item, str) else json_lib.dumps(item))
+                    rendered = item if isinstance(item, str) else json_lib.dumps(item)
+                    print(f"{prefix}{rendered}")
             elif isinstance(value, str):
-                print(value)
+                print(f"{prefix}{value}")
             else:
-                print(json_lib.dumps(value))
+                print(f"{prefix}{json_lib.dumps(value)}")
             sys.exit(0)
 
         if is_redirect_or_error:
