@@ -2,6 +2,7 @@
 # Copyright 2026 reeloc10
 
 import argparse
+import http.client
 import json as json_lib
 import re
 import sys
@@ -175,10 +176,16 @@ def inspect_url(
             sanitize_output(k): sanitize_output(v)
             for k, v in e.headers.items()
         }
-        result["body"] = e.read()
+        try:
+            result["body"] = e.read()
+        except (http.client.HTTPException, OSError) as read_err:
+            result["error"] = sanitize_output(str(read_err))
 
     except urllib.error.URLError as e:
         result["error"] = sanitize_output(str(e.reason))
+
+    except (http.client.HTTPException, OSError) as e:
+        result["error"] = sanitize_output(str(e))
 
     return result
 
